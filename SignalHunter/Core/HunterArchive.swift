@@ -59,6 +59,10 @@ final class HunterArchive {
         captures.first { $0.id == id }
     }
 
+    var filterSources: [HunterSource] {
+        captures.contains(where: { $0.source == .receiver }) ? HunterSource.allCases : HunterSource.scanSources
+    }
+
     func filtered(source: HunterSource?, search: String) -> [HunterCapture] {
         let query = search.trimmingCharacters(in: .whitespacesAndNewlines)
         return captures.filter { capture in

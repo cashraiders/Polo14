@@ -88,10 +88,7 @@ struct HunterScanner: View {
             HStack(alignment: .top) {
                 bandPicker
                 Spacer(minLength: 6)
-                HunterStatusTag(
-                    title: workspace.source == .training ? "SIMULATION" : (workspace.running ? "RECEIVER" : "STANDBY"),
-                    color: workspace.source == .training ? HunterAppearance.warm : HunterAppearance.cyan
-                )
+                HunterStatusTag(title: "SIMULATION", color: HunterAppearance.warm)
             }
             modeControl
             ZStack {
@@ -249,22 +246,14 @@ struct HunterScanner: View {
 
     private var actions: some View {
         HStack(spacing: 10) {
-            if workspace.source == .receiver && !workspace.relayConfigured {
-                Button("Try Training") {
-                    workspace.selectSource(.training)
-                    workspace.start()
-                }
-                .buttonStyle(HunterPrimaryStyle())
-            } else {
-                Button {
-                    workspace.toggleRunning()
-                } label: {
-                    Label(workspace.running ? "Stop Scan" : "Start Scan",
-                          systemImage: workspace.running ? "stop.fill" : "play.fill")
-                }
-                .buttonStyle(HunterPrimaryStyle())
-                .accessibilityIdentifier("scan-run")
+            Button {
+                workspace.toggleRunning()
+            } label: {
+                Label(workspace.running ? "Stop Scan" : "Start Scan",
+                      systemImage: workspace.running ? "stop.fill" : "play.fill")
             }
+            .buttonStyle(HunterPrimaryStyle())
+            .accessibilityIdentifier("scan-run")
             if workspace.canSave {
                 Button {
                     draft = workspace.makeCapture()
@@ -341,7 +330,7 @@ struct HunterSourcePicker: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 11) {
-                    ForEach(HunterSource.allCases) { source in
+                    ForEach(HunterSource.scanSources) { source in
                         Button {
                             workspace.selectSource(source)
                             dismiss()
@@ -353,7 +342,7 @@ struct HunterSourcePicker: View {
                                     .foregroundStyle(HunterAppearance.cyan)
                                 VStack(alignment: .leading, spacing: 4) {
                                     Text(source.title).font(HunterAppearance.strong(20))
-                                    Text(description(for: source))
+                                    Text(source.explanation)
                                         .font(HunterAppearance.body(16)).foregroundStyle(HunterAppearance.muted)
                                 }
                                 Spacer()
@@ -373,13 +362,6 @@ struct HunterSourcePicker: View {
             .toolbar { HunterSheetHeader(title: "Measurement source") { dismiss() } }
         }
     }
-
-    private func description(for source: HunterSource) -> String {
-        if source == .receiver && !workspace.relayConfigured {
-            return "No relay is connected for this build."
-        }
-        return source.explanation
-    }
 }
 
 struct HunterSaveSheet: View {
@@ -393,10 +375,6 @@ struct HunterSaveSheet: View {
     @State private var includeLocation = false
     @State private var error: String?
 
-    private var captureLocation: HunterPoint? {
-        draft.source == .receiver ? draft.point : workspace.locator.point
-    }
-
     var body: some View {
         NavigationStack {
             ScrollView {
@@ -404,8 +382,8 @@ struct HunterSaveSheet: View {
                     HunterPageHeader(title: "Save observation", subtitle: "Add this measurement to your field journal.")
                     HunterFormField(title: "Name", prompt: "Use the default name", value: $title)
                     HunterFormField(title: "Notes", prompt: "Place, antenna, or conditions", value: $notes, multiLine: true)
-                    if draft.source != .training { locationPanel }
-                    Button(includeLocation && captureLocation == nil ? "Save Without Location" : "Save to Journal", action: save)
+                    if draft.source == .bluetooth { locationPanel }
+                    Button(includeLocation && workspace.locator.point == nil ? "Save Without Location" : "Save to Journal", action: save)
                         .buttonStyle(HunterPrimaryStyle())
                         .accessibilityIdentifier("save-confirm")
                 }
@@ -425,17 +403,15 @@ struct HunterSaveSheet: View {
 
     private var locationPanel: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Toggle(draft.source == .receiver ? "Include station location" : "Include my location", isOn: $includeLocation)
+            Toggle("Include my location", isOn: $includeLocation)
                 .font(HunterAppearance.strong(17))
                 .onChange(of: includeLocation) { _, value in
-                    guard draft.source == .bluetooth else { return }
                     if value { workspace.locator.request() } else { workspace.locator.clear() }
                 }
             if includeLocation {
-                Text(captureLocation?.label ??
-                     (draft.source == .receiver ? "The receiver did not share a position." : workspace.locator.status))
+                Text(workspace.locator.point?.label ?? workspace.locator.status)
                     .font(HunterAppearance.body(15)).foregroundStyle(HunterAppearance.muted)
-                if draft.source == .bluetooth && captureLocation == nil {
+                if workspace.locator.point == nil {
                     if workspace.locator.status == "Location permission is off",
                        let url = URL(string: UIApplication.openSettingsURLString) {
                         Button("Open iOS Settings") { openURL(url) }.font(HunterAppearance.strong(15))
@@ -454,7 +430,7 @@ struct HunterSaveSheet: View {
         let name = title.trimmingCharacters(in: .whitespacesAndNewlines)
         if !name.isEmpty { capture.title = String(name.prefix(80)) }
         capture.notes = String(notes.trimmingCharacters(in: .whitespacesAndNewlines).prefix(1000))
-        capture.point = includeLocation ? captureLocation : nil
+        capture.point = includeLocation ? workspace.locator.point : nil
         do {
             try workspace.archive.save(capture)
             saved()

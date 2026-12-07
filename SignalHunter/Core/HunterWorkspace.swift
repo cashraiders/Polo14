@@ -7,10 +7,7 @@ final class HunterWorkspace {
     let archive = HunterArchive()
     let locator = HunterLocator()
     private let bluetooth = HunterBluetooth()
-    private let relay = HunterRelayLink()
     private var run: Task<Void, Never>?
-    private var lastRemote: Date?
-    private var receiverPoint: HunterPoint?
     private var devices: [String: HunterFinding] = [:]
     private var step = 0
 
@@ -31,7 +28,6 @@ final class HunterWorkspace {
     var running: Bool { startedAt != nil }
     var latest: HunterSweep? { sweeps.last }
     var noiseFloor: Double? { HunterAnalysis.floor(latest) }
-    var relayConfigured: Bool { relay.configured }
     var canSave: Bool { !findings.isEmpty || latest != nil }
 
     init() {
@@ -40,7 +36,7 @@ final class HunterWorkspace {
     }
 
     func selectSource(_ value: HunterSource) {
-        guard value != source else { return }
+        guard HunterSource.scanSources.contains(value), value != source else { return }
         stop()
         source = value
         reset()
@@ -62,16 +58,9 @@ final class HunterWorkspace {
     func start() {
         guard !running else { return }
         reset()
-        guard source != .receiver || relay.configured else { return }
         startedAt = .now
         if source == .bluetooth {
             bluetooth.start()
-        } else {
-            relay.connect(source: source, band: band) { [weak self] message in
-                self?.receive(message)
-            } onStatus: { [weak self] message in
-                self?.relayStatus(message)
-            }
         }
         tick()
         run = Task { [weak self] in
@@ -87,7 +76,6 @@ final class HunterWorkspace {
         run?.cancel()
         run = nil
         bluetooth.stop()
-        relay.disconnect()
         if running { status = "Scan stopped" }
         startedAt = nil
     }
@@ -100,9 +88,7 @@ final class HunterWorkspace {
         selectedFinding = nil
         elapsed = 0
         step = 0
-        lastRemote = nil
-        receiverPoint = nil
-        status = idleStatus()
+        status = source == .training ? "On-device simulation" : "Ready to scan nearby devices"
     }
 
     func makeCapture() -> HunterCapture? {
@@ -114,60 +100,23 @@ final class HunterWorkspace {
             band: source == .bluetooth ? nil : band,
             title: defaultTitle,
             notes: "",
-            point: source == .receiver ? receiverPoint : nil,
+            point: nil,
             findings: findings,
             sweeps: Array(sweeps.suffix(24)),
             floor: noiseFloor
         )
     }
 
-    private func idleStatus() -> String {
-        switch source {
-        case .training: "On-device simulation"
-        case .bluetooth: "Ready to scan nearby devices"
-        case .receiver: relay.configured ? "Ready to contact relay" : "Receiver service unavailable"
-        }
-    }
-
     private func tick() {
         guard let startedAt else { return }
         elapsed = Date.now.timeIntervalSince(startedAt)
-        switch source {
-        case .training:
-            if lastRemote.map({ Date.now.timeIntervalSince($0) < 2.5 }) != true {
-                status = relay.configured ? "Offline simulation" : "On-device simulation"
-                append(HunterAnalysis.training(band, step: step))
-            }
+        if source == .training {
+            append(HunterAnalysis.training(band, step: step))
             step += 1
-        case .bluetooth:
+        } else {
             let now = Date.now
             devices = devices.filter { now.timeIntervalSince($0.value.timestamp) <= 35 }
             findings = devices.values.sorted { $0.level > $1.level }
-        case .receiver:
-            break
-        }
-    }
-
-    private func relayStatus(_ message: String) {
-        if source == .receiver { status = message }
-    }
-
-    private func receive(_ message: HunterRelayMessage) {
-        guard running else { return }
-        if let sweep = message.sweep(source: source, band: band) {
-            lastRemote = .now
-            if source == .receiver { receiverPoint = message.validPoint }
-            status = source == .training ? "Relay simulation" : "Receiver streaming"
-            append(sweep)
-        } else if source == .receiver, message.source == source, message.band == band,
-                  message.type == "status", let state = message.status {
-            switch state {
-            case "awaiting_receiver": status = "Waiting for station power data"
-            case "receiver_connected": status = "Receiver streaming"
-            case "sweep_failed": status = "Station could not read this band · retrying"
-            case "receiver_offline": status = "Station offline"
-            default: break
-            }
         }
     }
 

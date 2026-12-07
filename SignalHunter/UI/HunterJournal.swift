@@ -81,7 +81,7 @@ struct HunterJournal: View {
         HStack(spacing: 8) {
             Menu {
                 Button("All sources") { source = nil }
-                ForEach(HunterSource.allCases) { value in
+                ForEach(archive.filterSources) { value in
                     Button { source = value } label: {
                         if source == value { Label(value.title, systemImage: "checkmark") }
                         else { Text(value.title) }
