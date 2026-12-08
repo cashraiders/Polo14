@@ -5,7 +5,7 @@ struct HunterSettings: View {
     let workspace: HunterWorkspace
     let replayOnboarding: () -> Void
     @Environment(\.requestReview) private var requestReview
-    @State private var showsSources = false
+    @State private var showsReceivers = false
     @State private var showsPrivacy = false
 
     var body: some View {
@@ -14,7 +14,7 @@ struct HunterSettings: View {
                 HunterPageHeader(title: "Settings", subtitle: "Adjust measurements and manage the app.")
                 sensitivity
                 VStack(spacing: 0) {
-                    row("Measurement sources", icon: "antenna.radiowaves.left.and.right") { showsSources = true }
+                    row("Receiver status", icon: "antenna.radiowaves.left.and.right") { showsReceivers = true }
                     Divider().padding(.leading, 48)
                     row("Privacy Policy", icon: "lock.shield") { showsPrivacy = true }
                     Divider().padding(.leading, 48)
@@ -28,8 +28,8 @@ struct HunterSettings: View {
             }
             .hunterPage()
         }
-        .sheet(isPresented: $showsPrivacy) { HunterPrivacyInformation() }
-        .sheet(isPresented: $showsSources) { HunterSourceInformation() }
+        .sheet(isPresented: $showsReceivers) { HunterReceiverInformation(relayConfigured: workspace.relayConfigured) }
+        .sheet(isPresented: $showsPrivacy) { HunterPrivacyPolicy() }
     }
 
     private var sensitivity: some View {
@@ -65,16 +65,18 @@ struct HunterSettings: View {
     }
 }
 
-private struct HunterSourceInformation: View {
+struct HunterReceiverInformation: View {
+    let relayConfigured: Bool
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    HunterPageHeader(title: "Measurement sources", subtitle: "Choose a source in the scanner.")
+                    HunterPageHeader(title: "Receiver status", subtitle: relayConfigured ? "A relay is bundled with this build." : "This build has no hosted relay.")
                     panel("Bluetooth LE", "Scan using the iPhone's built-in radio. iOS supplies advertisement RSSI.")
-                    panel("Training", "Practice with spectra generated on this iPhone. Every training observation is marked as a simulation.")
+                    panel("RTL-SDR station", "The relay streams relative power from a running station. Available bands depend on the attached receiver and its sweep schedule.")
+                    panel("Training", "Practice with generated spectra on or offline. Every training observation is marked as a simulation.")
                 }
                 .hunterPage()
             }
@@ -90,28 +92,5 @@ private struct HunterSourceInformation: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(15).hunterGlass()
-    }
-}
-
-private struct HunterPrivacyInformation: View {
-    @Environment(\.dismiss) private var dismiss
-
-    var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
-                    HunterSectionHeading(title: "Observations and permissions")
-                    Text("SignalHunter stores your journal on this iPhone. Bluetooth access lets you measure the signal strength of nearby devices. You can choose to attach your location when saving a Bluetooth observation.")
-                    Text("You can delete observations in the journal or export them to a destination you choose.")
-                    HunterSectionHeading(title: "Maps")
-                    Text("Apple Maps loads map tiles when you view observations with a saved location.")
-                    Link("View published privacy policy", destination: URL(string: "https://www.freeprivacypolicy.com/live/905e5fd2-88be-4ba4-943a-1f3ec1d7109c")!)
-                }
-                .font(HunterAppearance.body())
-                .hunterPage()
-            }
-            .background(HunterAtmosphere())
-            .toolbar { HunterSheetHeader(title: "Privacy Policy") { dismiss() } }
-        }
     }
 }

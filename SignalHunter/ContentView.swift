@@ -163,7 +163,7 @@ struct HunterWelcome: View {
 
     private let steps = [
         HunterWelcomeStep(symbol: "waveform", title: "See the spectrum", detail: "Explore changing radio activity with a live spectrum and a scrolling view of power over time."),
-        HunterWelcomeStep(symbol: "antenna.radiowaves.left.and.right", title: "Pick a source", detail: "Practice with an on-device simulation or discover nearby Bluetooth LE devices."),
+        HunterWelcomeStep(symbol: "antenna.radiowaves.left.and.right", title: "Pick a source", detail: "Practice with a simulation, discover nearby Bluetooth LE devices, or stream from a connected RTL-SDR station."),
         HunterWelcomeStep(symbol: "map", title: "Build a field journal", detail: "Save signals and compare surveys over time. Location is optional and stays with the observations on this iPhone.")
     ]
 

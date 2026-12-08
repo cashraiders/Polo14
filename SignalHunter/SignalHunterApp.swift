@@ -1,7 +1,10 @@
 import SwiftUI
+import CoreText
 
 @main
 struct HunterTelephoneApplication: App {
+    @UIApplicationDelegateAdaptor(HunterLaunchAnchor.self) private var launchAnchor
+
     init() {
         HunterAppearance.registerFonts()
     }

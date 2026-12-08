@@ -54,9 +54,6 @@ enum HunterBand: String, CaseIterable, Codable, Identifiable {
 
 enum HunterSource: String, CaseIterable, Codable, Identifiable {
     case training, bluetooth, receiver
-
-    // Receiver remains decodable for observations saved by earlier versions.
-    static let scanSources: [Self] = [.training, .bluetooth]
     var id: String { rawValue }
 
     var title: String {
@@ -79,7 +76,7 @@ enum HunterSource: String, CaseIterable, Codable, Identifiable {
         switch self {
         case .training: "Explore a labeled simulation of radio activity."
         case .bluetooth: "Measure RSSI from nearby advertising Bluetooth LE devices."
-        case .receiver: "Archived measurements from an RTL-SDR station."
+        case .receiver: "Stream power sweeps from the connected RTL-SDR station."
         }
     }
 

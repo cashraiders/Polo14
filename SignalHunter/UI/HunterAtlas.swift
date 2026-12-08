@@ -55,9 +55,9 @@ struct HunterAtlas: View {
     private var sourceMenu: some View {
         Menu {
             Button("All survey sources") { source = nil }
-            ForEach(archive.filterSources) { value in
-                Button(value.title) { source = value }
-            }
+            Button("Training") { source = .training }
+            Button("Bluetooth LE") { source = .bluetooth }
+            Button("RTL-SDR") { source = .receiver }
         } label: {
             Label(source?.title ?? "All survey sources", systemImage: "line.3.horizontal.decrease")
                 .font(HunterAppearance.strong(15))
