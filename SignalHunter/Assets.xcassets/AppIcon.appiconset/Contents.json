@@ -1,7 +1,7 @@
 {
   "images" : [
     {
-      "filename" : "radio 1.jpg",
+      "filename" : "radiance.jpg",
       "idiom" : "universal",
       "platform" : "ios",
       "size" : "1024x1024"
@@ -13,7 +13,7 @@
           "value" : "dark"
         }
       ],
-      "filename" : "radio.jpg",
+      "filename" : "radiance 1.jpg",
       "idiom" : "universal",
       "platform" : "ios",
       "size" : "1024x1024"
@@ -25,7 +25,7 @@
           "value" : "tinted"
         }
       ],
-      "filename" : "radio 2.jpg",
+      "filename" : "radiance 2.jpg",
       "idiom" : "universal",
       "platform" : "ios",
       "size" : "1024x1024"
